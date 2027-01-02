@@ -77,11 +77,11 @@ _PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#EEF2F0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#1D1D1F;padding:16px}
 .card{width:100%;max-width:420px;background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 10px 40px rgba(15,45,33,.12)}
-.top{background:#0F2D21;padding:28px;text-align:center}.top img{width:72px}.top div{margin-top:10px;font-size:12px;font-weight:600;letter-spacing:6px;color:#B4D8C6}
+.top{background:#16290A;padding:28px;text-align:center}.top img{width:72px}.top div{margin-top:10px;font-size:12px;font-weight:600;letter-spacing:6px;color:#84E71C}
 .body{padding:32px}h1{margin:0 0 8px;font-size:24px}p{margin:0 0 20px;color:#6E6E73;line-height:22px}
 label{display:block;font-size:13px;font-weight:600;margin:0 0 6px}input{width:100%;padding:14px;font-size:16px;border:1px solid #d4d9d6;border-radius:12px;margin-bottom:16px}
-input:focus{outline:2px solid #1E4D3B;border-color:#1E4D3B}button{width:100%;padding:15px;font-size:16px;font-weight:600;color:#fff;background:#1E4D3B;border:0;border-radius:12px;cursor:pointer}
-button:disabled{opacity:.6}.err{color:#C0392B;font-size:14px;min-height:20px;margin:0 0 12px}.ok{color:#1E4D3B}
+input:focus{outline:2px solid #3F7D0A;border-color:#3F7D0A}button{width:100%;padding:15px;font-size:16px;font-weight:600;color:#1F3A05;background:#84E71C;border:0;border-radius:12px;cursor:pointer}
+button:disabled{opacity:.6}.err{color:#C0392B;font-size:14px;min-height:20px;margin:0 0 12px}.ok{color:#3F7D0A}
 </style></head><body><div class="card"><div class="top"><img src="/static/logo-white.png" alt="Forge"><div>FORGE</div></div><div class="body">
 <div id="form"><h1>Choose a new password</h1><p>Use at least 8 characters.</p>
 <label for="a">New password</label><input id="a" type="password" autocomplete="new-password">
