@@ -9,10 +9,12 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.8
-      # Only these four are needed. Everything else has a working default (see app/config.py).
+      # Only these five are needed. Everything else has a working default (see app/config.py).
       - key: SUPABASE_ANON_KEY
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: RESEND_API_KEY
         sync: false
       - key: MPESA_CONSUMER_KEY
         sync: false

@@ -10,9 +10,14 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     supabase_url: str = "https://pjdcuwyjzhmtdtiofjul.supabase.co"
-    supabase_anon_key: str = ""
+    # The anon key is public by design (it ships inside the app), so it is safe to keep here.
+    supabase_anon_key: str = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBqZGN1d3lqemhtdGR0aW9manVsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg5MDE3MTIsImV4cCI6MjExNDQ3NzcxMn0.aV1KWzyqy_kRQQ5J8AQZ68LMEWYcjgK7oZMvm7pazLg"
     supabase_service_role_key: str = ""
     cors_origins: str = "*"
+
+    resend_api_key: str = ""
+    # Until you verify a domain in Resend, only onboarding@resend.dev works, and only to your own Resend account email.
+    resend_from: str = "Forge <onboarding@resend.dev>"
 
     mpesa_env: str = "sandbox"
     mpesa_consumer_key: str = ""
@@ -22,6 +27,10 @@ class Settings(BaseSettings):
     mpesa_passkey: str = "bfb279f9aa9bdbcf158e97dd71a467cd2e0c893059b10f78e6b72ada1ed2c919"
     public_base_url: str = ""
     mpesa_callback_secret: str = ""
+
+    @property
+    def email_enabled(self) -> bool:
+        return bool(self.resend_api_key)
 
     @property
     def base_url(self) -> str:
