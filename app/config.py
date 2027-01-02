@@ -25,8 +25,20 @@ class Settings(BaseSettings):
     mpesa_shortcode: str = "174379"
     # Public Daraja sandbox passkey for shortcode 174379 (published in the Daraja docs). Production needs your own.
     mpesa_passkey: str = "bfb279f9aa9bdbcf158e97dd71a467cd2e0c893059b10f78e6b72ada1ed2c919"
+    # PayHero (payhero.co.ke): used automatically when Daraja is down or not configured.
+    payhero_username: str = ""
+    payhero_password: str = ""
+    payhero_channel_id: int = 0
     public_base_url: str = ""
     mpesa_callback_secret: str = ""
+
+    @property
+    def payhero_enabled(self) -> bool:
+        return all([self.payhero_username, self.payhero_password, self.payhero_channel_id, self.base_url, self.callback_secret])
+
+    @property
+    def stk_enabled(self) -> bool:
+        return self.mpesa_enabled or self.payhero_enabled
 
     @property
     def email_enabled(self) -> bool:

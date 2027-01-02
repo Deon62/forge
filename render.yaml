@@ -16,6 +16,13 @@ services:
         sync: false
       - key: RESEND_API_KEY
         sync: false
+      # Optional fallback for M-Pesa prompts when Daraja fails (PayHero > API Keys and Payment Channels).
+      - key: PAYHERO_USERNAME
+        sync: false
+      - key: PAYHERO_PASSWORD
+        sync: false
+      - key: PAYHERO_CHANNEL_ID
+        sync: false
       - key: MPESA_CONSUMER_KEY
         sync: false
       - key: MPESA_CONSUMER_SECRET

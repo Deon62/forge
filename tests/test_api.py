@@ -82,3 +82,89 @@ def test_reset_page_and_logo_are_served():
 
 def test_password_changed_needs_a_token():
     assert client.post("/auth/password-changed").status_code == 401
+
+
+# --- PayHero fallback ---
+from app import mpesa as mpesa_mod  # noqa: E402
+from fastapi import HTTPException  # noqa: E402
+
+
+def test_payhero_phone_and_callback_parsing():
+    assert mpesa_mod.payhero_phone("254712345678") == "0712345678"
+    ok = mpesa_mod.parse_payhero_callback({"status": True, "response": {"User_Reference": "dep1", "MPESA_Reference": "UL8PB50OHA", "Amount": 1000}})
+    assert ok == {"deposit_id": "dep1", "status": "success", "result_desc": None, "mpesa_receipt": "UL8PB50OHA", "paid_amount": 1000}
+    bad = mpesa_mod.parse_payhero_callback({"status": False, "response": {"User_Reference": "dep2", "MPESA_Reference": ""}})
+    assert bad["status"] == "failed" and bad["mpesa_receipt"] is None
+
+
+def test_payhero_push_sends_the_documented_body(monkeypatch):
+    seen = {}
+
+    class R:
+        status_code = 201
+        content = b"x"
+
+        def json(self):
+            return {"success": True, "status": "QUEUED", "reference": "REF1", "CheckoutRequestID": "ws_CO_1"}
+
+    def fake(url, json, headers, timeout):
+        seen.update(url=url, body=json, auth=headers["Authorization"])
+        return R()
+
+    monkeypatch.setattr(mpesa_mod.httpx, "post", fake)
+    s = Settings(payhero_username="u", payhero_password="p", payhero_channel_id=133, public_base_url="https://f.test", supabase_service_role_key="k")
+    assert s.payhero_enabled and s.stk_enabled
+    out = mpesa_mod.payhero_stk_push(s, phone="254712345678", amount=1000, external_reference="dep1")
+    assert out["CheckoutRequestID"] == "ws_CO_1" and out["reference"] == "REF1"
+    assert seen["url"].endswith("/api/v2/payments") and seen["auth"].startswith("Basic ")
+    assert seen["body"]["phone_number"] == "0712345678" and seen["body"]["channel_id"] == 133 and seen["body"]["provider"] == "m-pesa"
+    assert seen["body"]["callback_url"].startswith("https://f.test/mpesa/payhero/")
+
+
+def test_payhero_rejection_is_a_502(monkeypatch):
+    class R:
+        status_code = 400
+        content = b"x"
+
+        def json(self):
+            return {"success": False, "error_message": "bad channel"}
+
+    monkeypatch.setattr(mpesa_mod.httpx, "post", lambda *a, **k: R())
+    s = Settings(payhero_username="u", payhero_password="p", payhero_channel_id=1, public_base_url="https://f.test", supabase_service_role_key="k")
+    try:
+        mpesa_mod.payhero_stk_push(s, phone="254712345678", amount=10, external_reference="d")
+        raise AssertionError("should have raised")
+    except HTTPException as e:
+        assert e.status_code == 502 and "bad channel" in e.detail
+
+
+def test_payhero_callback_rejects_wrong_secret():
+    assert client.post("/mpesa/payhero/nope", json={}).status_code == 404
+
+
+def test_stk_falls_back_to_payhero_when_daraja_fails(monkeypatch):
+    from app.auth import User, current_user
+    from app.routers import mpesa as router
+
+    s = Settings(
+        mpesa_consumer_key="k", mpesa_consumer_secret="s", payhero_username="u", payhero_password="p", payhero_channel_id=1,
+        public_base_url="https://f.test", supabase_service_role_key="srv",
+    )
+    assert s.mpesa_enabled and s.payhero_enabled
+    inserted = {}
+    monkeypatch.setattr(router, "get_settings", lambda: s)
+    monkeypatch.setattr(router.db, "select", lambda *a, **k: [{"partner": "deon"}])
+    monkeypatch.setattr(router.db, "insert", lambda table, row, token=None, **k: inserted.update(row) or [row])
+
+    def daraja_down(*a, **k):
+        raise HTTPException(502, "Could not reach M-Pesa")
+
+    monkeypatch.setattr(router.mpesa, "stk_push", daraja_down)
+    monkeypatch.setattr(router.mpesa, "payhero_stk_push", lambda s, **k: {"CheckoutRequestID": "ws_1", "reference": "R1", "CustomerMessage": "ok"})
+    app.dependency_overrides[current_user] = lambda: User(id="u1", email="a@b.co", name="A", token="t")
+    try:
+        r = client.post("/mpesa/stkpush", json={"partnership_id": "p", "phone": "0712345678", "amount_kes": 1000, "target_account_id": "fin:x", "partner": "deon"})
+    finally:
+        app.dependency_overrides.clear()
+    assert r.status_code == 201, r.text
+    assert inserted["provider"] == "payhero" and inserted["provider_reference"] == "R1" and inserted["checkout_request_id"] == "ws_1"
