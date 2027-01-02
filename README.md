@@ -60,3 +60,7 @@ Create an app at developer.safaricom.co.ke (Daraja), then set `MPESA_CONSUMER_KE
 | GET | `/mpesa/deposits` | Recent deposits and their status |
 
 Ledger events cannot be changed or deleted: the API has no such route and a database trigger rejects it for everyone.
+
+## Accounts
+
+There is no sign-up. Run `sql/001_core_schema.sql`, `sql/002_mpesa.sql`, then edit the emails and passwords at the top of `sql/003_create_partners.sql` and run it. It creates both logins, the shared partnership, and closes sign-ups. Also turn off *Allow new users to sign up* in Supabase Authentication.
