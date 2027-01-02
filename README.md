@@ -43,7 +43,7 @@ The free plan sleeps after inactivity, so the first request can take about a min
 
 ## 4. M-Pesa
 
-Create an app at developer.safaricom.co.ke (Daraja), then set `MPESA_CONSUMER_KEY` and `MPESA_CONSUMER_SECRET`. The sandbox shortcode (`174379`) and its public passkey are built in; the callback URL and its secret are derived automatically. Move to `MPESA_ENV=production` only with your own paybill/till and go-live approval.
+M-Pesa prompts go through **PayHero first** (`PAYHERO_USERNAME`, `PAYHERO_PASSWORD`, `PAYHERO_CHANNEL_ID`), and fall back to Daraja if PayHero fails or isn't set up. For the Daraja fallback, create an app at developer.safaricom.co.ke, then set `MPESA_CONSUMER_KEY` and `MPESA_CONSUMER_SECRET`. The sandbox shortcode (`174379`) and its public passkey are built in; the callback URL and its secret are derived automatically. Move to `MPESA_ENV=production` only with your own paybill/till and go-live approval.
 
 ## Endpoints
 

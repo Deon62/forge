@@ -1,4 +1,4 @@
-"""M-Pesa STK push: Safaricom Daraja first, PayHero as the fallback."""
+"""M-Pesa STK push: PayHero first, Safaricom Daraja as the fallback."""
 import base64
 import time
 from datetime import datetime

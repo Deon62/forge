@@ -142,29 +142,50 @@ def test_payhero_callback_rejects_wrong_secret():
     assert client.post("/mpesa/payhero/nope", json={}).status_code == 404
 
 
-def test_stk_falls_back_to_payhero_when_daraja_fails(monkeypatch):
-    from app.auth import User, current_user
-    from app.routers import mpesa as router
-
-    s = Settings(
+def _both_enabled():
+    return Settings(
         mpesa_consumer_key="k", mpesa_consumer_secret="s", payhero_username="u", payhero_password="p", payhero_channel_id=1,
         public_base_url="https://f.test", supabase_service_role_key="srv",
     )
-    assert s.mpesa_enabled and s.payhero_enabled
+
+
+def _stk(monkeypatch, payhero, daraja):
+    from app.auth import User, current_user
+    from app.routers import mpesa as router
+
     inserted = {}
-    monkeypatch.setattr(router, "get_settings", lambda: s)
+    monkeypatch.setattr(router, "get_settings", _both_enabled)
     monkeypatch.setattr(router.db, "select", lambda *a, **k: [{"partner": "deon"}])
     monkeypatch.setattr(router.db, "insert", lambda table, row, token=None, **k: inserted.update(row) or [row])
-
-    def daraja_down(*a, **k):
-        raise HTTPException(502, "Could not reach M-Pesa")
-
-    monkeypatch.setattr(router.mpesa, "stk_push", daraja_down)
-    monkeypatch.setattr(router.mpesa, "payhero_stk_push", lambda s, **k: {"CheckoutRequestID": "ws_1", "reference": "R1", "CustomerMessage": "ok"})
+    monkeypatch.setattr(router.mpesa, "payhero_stk_push", payhero)
+    monkeypatch.setattr(router.mpesa, "stk_push", daraja)
     app.dependency_overrides[current_user] = lambda: User(id="u1", email="a@b.co", name="A", token="t")
     try:
         r = client.post("/mpesa/stkpush", json={"partnership_id": "p", "phone": "0712345678", "amount_kes": 1000, "target_account_id": "fin:x", "partner": "deon"})
     finally:
         app.dependency_overrides.clear()
+    return r, inserted
+
+
+def _down(*a, **k):
+    raise HTTPException(502, "down")
+
+
+def test_payhero_is_tried_first(monkeypatch):
+    r, row = _stk(monkeypatch, lambda s, **k: {"CheckoutRequestID": "ws_1", "reference": "R1"}, _down)
     assert r.status_code == 201, r.text
-    assert inserted["provider"] == "payhero" and inserted["provider_reference"] == "R1" and inserted["checkout_request_id"] == "ws_1"
+    assert row["provider"] == "payhero" and row["provider_reference"] == "R1"
+
+
+def test_stk_falls_back_to_daraja_when_payhero_fails(monkeypatch):
+    def payhero_down(s, **k):
+        raise HTTPException(502, "PayHero rejected the request")
+
+    r, row = _stk(monkeypatch, payhero_down, lambda *a, **k: {"CheckoutRequestID": "ws_2", "MerchantRequestID": "m1"})
+    assert r.status_code == 201, r.text
+    assert row["provider"] == "daraja" and row["checkout_request_id"] == "ws_2"
+
+
+def test_stk_reports_the_last_error_when_both_fail(monkeypatch):
+    r, _ = _stk(monkeypatch, _down, _down)
+    assert r.status_code == 502

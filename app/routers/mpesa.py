@@ -30,12 +30,12 @@ def stk_push(body: StkRequest, user: User = CurrentUser):
     if seats[0]["partner"] != body.partner:
         raise HTTPException(403, "You can only deposit as yourself")
     deposit_id = str(uuid.uuid4())
-    # Daraja first. If it is down or not set up, PayHero sends the same prompt instead.
+    # PayHero first. If it is down or not set up, Daraja sends the same prompt instead.
     attempts = []
-    if s.mpesa_enabled:
-        attempts.append(("daraja", lambda: mpesa.stk_push(s, phone=body.phone, amount=body.amount_kes, reference="FORGE", description="Deposit")))
     if s.payhero_enabled:
         attempts.append(("payhero", lambda: mpesa.payhero_stk_push(s, phone=body.phone, amount=body.amount_kes, external_reference=deposit_id)))
+    if s.mpesa_enabled:
+        attempts.append(("daraja", lambda: mpesa.stk_push(s, phone=body.phone, amount=body.amount_kes, reference="FORGE", description="Deposit")))
     provider, result, failure = "", {}, None
     for name, send in attempts:
         try:
