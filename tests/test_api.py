@@ -189,3 +189,9 @@ def test_stk_falls_back_to_daraja_when_payhero_fails(monkeypatch):
 def test_stk_reports_the_last_error_when_both_fail(monkeypatch):
     r, _ = _stk(monkeypatch, _down, _down)
     assert r.status_code == 502
+
+
+def test_newer_event_types_are_accepted():
+    from app.schemas import EVENT_TYPES
+
+    assert {"splits_set", "account_updated"} <= EVENT_TYPES

@@ -18,6 +18,8 @@ EVENT_TYPES = {
     "approval_decided",
     "policy_activated",
     "document_added",
+    "splits_set",
+    "account_updated",
 }
 
 
