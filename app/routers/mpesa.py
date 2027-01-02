@@ -1,3 +1,4 @@
+import hmac
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, HTTPException, Request
@@ -5,7 +6,7 @@ from fastapi import APIRouter, HTTPException, Request
 from .. import db, mpesa
 from ..auth import CurrentUser, User
 from ..config import get_settings
-from ..schemas import StkRequest
+from ..schemas import DepositPosted, StkRequest
 
 router = APIRouter(prefix="/mpesa", tags=["mpesa"])
 
@@ -40,14 +41,14 @@ def stk_push(body: StkRequest, user: User = CurrentUser):
         },
         user.token,
     )
-    return {"deposit": row[0], "message": result.get("CustomerMessage")}
+    return {**row[0], "message": result.get("CustomerMessage")}
 
 
 @router.post("/callback/{secret}")
 async def callback(secret: str, request: Request):
     """Called by Safaricom. The secret in the path is the only gate, so it must be long and random."""
     s = get_settings()
-    if not s.mpesa_callback_secret or secret != s.mpesa_callback_secret:
+    if not s.callback_secret or not hmac.compare_digest(secret, s.callback_secret):
         raise HTTPException(404, "Not found")
     parsed = mpesa.parse_callback(await request.json())
     if not parsed["checkout_request_id"]:
@@ -74,3 +75,26 @@ def deposits(partnership_id: str, user: User = CurrentUser):
         user.token,
     )
     return {"deposits": rows}
+
+
+@router.get("/deposits/{deposit_id}")
+def deposit(deposit_id: str, user: User = CurrentUser):
+    """One deposit, for the app to poll while the phone prompt is open. Row level security limits it to the caller's partnership."""
+    rows = db.select("mpesa_deposits", {"select": "*", "id": f"eq.{deposit_id}", "limit": "1"}, user.token)
+    if not rows:
+        raise HTTPException(404, "Deposit not found")
+    return rows[0]
+
+
+@router.post("/deposits/{deposit_id}/posted")
+def mark_posted(deposit_id: str, body: DepositPosted, user: User = CurrentUser):
+    """The app calls this once it has recorded the deposit in the ledger, so it is never recorded twice."""
+    rows = db.select("mpesa_deposits", {"select": "id,status,ledger_tx_id", "id": f"eq.{deposit_id}", "limit": "1"}, user.token)
+    if not rows:
+        raise HTTPException(404, "Deposit not found")
+    if rows[0]["status"] != "success":
+        raise HTTPException(409, "This deposit has not been paid")
+    if rows[0]["ledger_tx_id"]:
+        raise HTTPException(409, "This deposit is already recorded")
+    done = db.update("mpesa_deposits", {"id": f"eq.{deposit_id}", "ledger_tx_id": "is.null"}, {"ledger_tx_id": body.ledger_tx_id})
+    return done[0] if done else rows[0]

@@ -53,6 +53,10 @@ class EventBatch(BaseModel):
     events: list[LedgerEvent] = Field(min_length=1, max_length=500)
 
 
+class DepositPosted(BaseModel):
+    ledger_tx_id: str = Field(min_length=1, max_length=80)
+
+
 class StkRequest(BaseModel):
     partnership_id: str
     phone: str

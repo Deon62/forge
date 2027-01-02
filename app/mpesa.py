@@ -44,7 +44,7 @@ def stk_push(s: Settings, *, phone: str, amount: int, reference: str, descriptio
         "PartyA": phone,
         "PartyB": s.mpesa_shortcode,
         "PhoneNumber": phone,
-        "CallBackURL": f"{s.public_base_url.rstrip('/')}/mpesa/callback/{s.mpesa_callback_secret}",
+        "CallBackURL": f"{s.base_url}/mpesa/callback/{s.callback_secret}",
         "AccountReference": reference[:12],
         "TransactionDesc": description[:13],
     }

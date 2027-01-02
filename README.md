@@ -43,7 +43,7 @@ The free plan sleeps after inactivity, so the first request can take about a min
 
 ## 4. M-Pesa
 
-Create an app at developer.safaricom.co.ke (Daraja), then set `MPESA_CONSUMER_KEY`, `MPESA_CONSUMER_SECRET`, `MPESA_PASSKEY` and `MPESA_SHORTCODE` (sandbox default `174379`). Safaricom is told to call `PUBLIC_BASE_URL/mpesa/callback/<MPESA_CALLBACK_SECRET>`. Move to `MPESA_ENV=production` only with your own paybill/till and go-live approval.
+Create an app at developer.safaricom.co.ke (Daraja), then set `MPESA_CONSUMER_KEY` and `MPESA_CONSUMER_SECRET`. The sandbox shortcode (`174379`) and its public passkey are built in; the callback URL and its secret are derived automatically. Move to `MPESA_ENV=production` only with your own paybill/till and go-live approval.
 
 ## Endpoints
 

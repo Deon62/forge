@@ -18,9 +18,9 @@ def _seat(user: User, partnership_id: str) -> str:
 
 
 @router.get("")
-def list_events(partnership_id: str, after: str | None = Query(default=None, description="Only events with ts after this ISO time"), limit: int = Query(default=1000, le=1000), user: User = CurrentUser):
+def list_events(partnership_id: str, after: str | None = Query(default=None, description="Only events with ts after this ISO time"), limit: int = Query(default=1000, ge=1, le=1000), offset: int = Query(default=0, ge=0), user: User = CurrentUser):
     _seat(user, partnership_id)
-    params = {"select": "payload", "partnership_id": f"eq.{partnership_id}", "order": "ts.asc,id.asc", "limit": str(limit)}
+    params = {"select": "payload", "partnership_id": f"eq.{partnership_id}", "order": "ts.asc,id.asc", "limit": str(limit), "offset": str(offset)}
     if after:
         params["ts"] = f"gt.{after}"
     return {"events": [r["payload"] for r in db.select("ledger_events", params, user.token)]}
